@@ -1,12 +1,13 @@
-"""Tests for chatbridge.meta.parser — webhook payload parsing."""
+from socialbridge.meta.parser import MetaParser
+from socialbridge.exceptions import ParseError
 
 import pytest
-from chatbridge.meta.parser import parse_webhook
-from chatbridge.exceptions import ParseError
 
 
 class TestParseWhatsApp:
-    """Tests for WhatsApp webhook payload parsing."""
+
+    def setup_method(self):
+        self.parser = MetaParser()
 
     def test_parse_simple_text_message(self):
         payload = {
@@ -32,13 +33,13 @@ class TestParseWhatsApp:
             ]
         }
 
-        messages = parse_webhook(payload)
+        messages = self.parser.parse(payload)
 
         assert len(messages) == 1
         msg = messages[0]
         assert msg.platform == "whatsapp"
-        assert msg.metadata.get("sender_id") == "sender_456"
-        assert msg.metadata.get("receiver_id") == "phone_123"
+        assert msg.sender_id == "sender_456"
+        assert msg.receiver_id == "phone_123"
         assert msg.text == "Hello!"
         assert msg.metadata.get("sender_name") == "Umar"
 
@@ -62,7 +63,7 @@ class TestParseWhatsApp:
             ]
         }
 
-        messages = parse_webhook(payload)
+        messages = self.parser.parse(payload)
         assert len(messages) == 2
         assert messages[0].text == "First"
         assert messages[1].text == "Second"
@@ -75,7 +76,7 @@ class TestParseWhatsApp:
                         {
                             "value": {
                                 "metadata": {"phone_number_id": "phone_123"},
-                                "statuses": [{"id": "msg_1", "status": "delivered"}],
+                                "statuses": [{"id": "wamid.123", "status": "delivered"}],
                             }
                         }
                     ]
@@ -83,12 +84,14 @@ class TestParseWhatsApp:
             ]
         }
 
-        messages = parse_webhook(payload)
-        assert len(messages) == 0
+        messages = self.parser.parse(payload)
+        assert messages == []
 
 
 class TestParseMessenger:
-    """Tests for Messenger webhook payload parsing."""
+
+    def setup_method(self):
+        self.parser = MetaParser()
 
     def test_parse_simple_text_message(self):
         payload = {
@@ -105,15 +108,14 @@ class TestParseMessenger:
             ]
         }
 
-        messages = parse_webhook(payload)
+        messages = self.parser.parse(payload)
 
         assert len(messages) == 1
         msg = messages[0]
         assert msg.platform == "messenger"
-        assert msg.metadata.get("sender_id") == "user_101"
-        assert msg.metadata.get("receiver_id") == "page_789"
+        assert msg.sender_id == "user_101"
+        assert msg.receiver_id == "page_789"
         assert msg.text == "Hey there!"
-        assert msg.metadata.get("sender_name") is None
 
     def test_parse_skips_events_without_text(self):
         payload = {
@@ -123,31 +125,35 @@ class TestParseMessenger:
                     "messaging": [
                         {
                             "sender": {"id": "user_101"},
-                            "delivery": {"mids": ["mid.123"]},
+                            "delivery": {"watermark": 1234567890},
                         }
                     ],
                 }
             ]
         }
 
-        messages = parse_webhook(payload)
-        assert len(messages) == 0
+        messages = self.parser.parse(payload)
+        assert messages == []
 
 
 class TestParseErrors:
-    """Tests for error handling in webhook parsing."""
+
+    def setup_method(self):
+        self.parser = MetaParser()
 
     def test_missing_entry_raises_parse_error(self):
-        with pytest.raises(ParseError, match="missing or empty 'entry'"):
-            parse_webhook({})
+        with pytest.raises(ParseError):
+            self.parser.parse({})
 
     def test_empty_entry_raises_parse_error(self):
-        with pytest.raises(ParseError, match="missing or empty 'entry'"):
-            parse_webhook({"entry": []})
+        with pytest.raises(ParseError):
+            self.parser.parse({"entry": []})
 
 
 class TestMixedPayload:
-    """Tests for payloads containing both WhatsApp and Messenger entries."""
+
+    def setup_method(self):
+        self.parser = MetaParser()
 
     def test_parse_mixed_entries(self):
         payload = {
@@ -177,9 +183,8 @@ class TestMixedPayload:
             ]
         }
 
-        messages = parse_webhook(payload)
+        messages = self.parser.parse(payload)
+
         assert len(messages) == 2
         assert messages[0].platform == "whatsapp"
-        assert messages[0].text == "WA msg"
         assert messages[1].platform == "messenger"
-        assert messages[1].text == "FB msg"

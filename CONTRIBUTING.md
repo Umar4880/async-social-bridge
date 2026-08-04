@@ -1,4 +1,4 @@
-# Contributing to chatbridge-py
+# Contributing to async-social-bridge
 
 Thank you for taking the time to contribute! Every bug report, feature suggestion, and pull request helps make this library better for everyone.
 
@@ -46,13 +46,12 @@ Then clone and set up the project:
 
 ```bash
 git clone https://github.com/Umar4880/async-social-bridge.git
-cd chatbridge-py
 
 # Create virtual environment
 uv venv
 
-# Install the package in editable mode with test dependencies
-uv pip install -e . pytest
+# Install packages that requires
+uv sync
 ```
 
 Verify everything works:
@@ -66,22 +65,21 @@ make test
 ## Project Structure
 
 ```
-chatbridge-py/
+socialbridge-py/
 ├── src/
-│   └── chatbridge/
+│   └── socialbridge/
 │       ├── __init__.py       # Public API exports
 │       ├── base.py           # BaseAdapter ABC — extend this for new platforms
-│       ├── models.py         # IncomingMessage, SendResult (Pydantic)
+│       ├── models.py         # IncomingMessage, OutgoingMessage, SendResult (Pydantic)
 │       ├── exceptions.py     # Exception hierarchy
 │       └── meta/
 │           ├── __init__.py
 │           ├── parser.py     # Webhook payload parser
-│           ├── whatsapp.py   # WhatsApp adapter
-│           ├── messenger.py  # Messenger adapter
-│           └── instagram.py  # Instagram adapter
+│           └── adapter.py    # Unified Meta platform adapter
 ├── tests/
+│   ├── test_metaadapter.py
+│   └── test_metaparser.py
 │   ├── test_models.py
-│   └── test_parser.py
 ├── pyproject.toml
 ├── Makefile
 └── README.md
@@ -98,7 +96,7 @@ Please open a [GitHub Issue](https://github.com/Umar4880/async-social-bridge/iss
 - A **minimal reproducible example** (the smallest code that triggers the bug)
 - The **platform** you are using (WhatsApp, Messenger, Instagram)
 - The **error message** and full traceback
-- Your Python version (`python --version`) and `chatbridge-py` version (`pip show chatbridge-py`)
+- Your Python version (`python --version`) and library version (`pip show async-social-bridge`)
 
 ### Requesting Features
 
@@ -134,14 +132,14 @@ Open an issue with the label `enhancement` and describe:
 
 This is the most common contribution type. Here is the exact pattern to follow:
 
-### 1. Create `src/chatbridge/<platform>/<platform_name>.py`
+### 1. Create `src/socialbridge/<platform>/adapter.py`
 
-Inherit from `BaseAdapter` and implement `send_text`:
+Inherit from `BaseAdapter` and implement `send_text_message`:
 
 ```python
-from chatbridge.base import BaseAdapter
-from chatbridge.exceptions import SendError
-from chatbridge.models import SendResult
+from socialbridge.base import BaseAdapter
+from socialbridge.exceptions import SendError
+from socialbridge.models import OutgoingMessage, SendResult
 
 
 class TelegramAdapter(BaseAdapter):
@@ -152,10 +150,10 @@ class TelegramAdapter(BaseAdapter):
             timeout=timeout,
         )
 
-    async def send_text(self, receiver_id: str, to: str, text: str) -> SendResult:
+    async def send_text_message(self, message: OutgoingMessage) -> SendResult:
         resp = await self._client.post(
             f"/bot{self.access_token}/sendMessage",
-            json={"chat_id": to, "text": text},
+            json={"chat_id": message.to, "text": message.text},
         )
         if resp.status_code != 200:
             raise SendError(
@@ -166,7 +164,7 @@ class TelegramAdapter(BaseAdapter):
         data = resp.json()
         return SendResult(
             success=True,
-            message_id=str(data["result"]["message_id"]),
+            metadata={"message_id": str(data["result"]["message_id"])},
             status_code=resp.status_code,
             raw_response=data,
         )
@@ -175,8 +173,8 @@ class TelegramAdapter(BaseAdapter):
 ### 2. Export from the subpackage `__init__.py`
 
 ```python
-# src/chatbridge/telegram/__init__.py
-from chatbridge.telegram.telegram import TelegramAdapter
+# src/socialbridge/telegram/__init__.py
+from socialbridge.telegram.adapter import TelegramAdapter
 
 __all__ = ["TelegramAdapter"]
 ```
@@ -199,7 +197,7 @@ Add the new adapter to the Quick Start section and the feature table.
 - **Docstrings on every public class and method.** Use the Google docstring style (same as the rest of the codebase).
 - **No unused imports.**
 - **Pydantic models for all structured data.** Do not use plain `dict` for public API return values.
-- **Raise `chatbridge` exceptions, not raw exceptions.** Never let a bare `httpx.HTTPError` bubble up to the caller.
+- **Raise `socialbridge` exceptions, not raw exceptions.** Never let a bare `httpx.HTTPError` bubble up to the caller.
 
 ---
 
@@ -218,7 +216,7 @@ pytest tests/test_parser.py -v
 pytest tests/test_parser.py::TestParseWhatsApp::test_parse_simple_text_message -v
 ```
 
-For adapter tests, use `pytest-httpx` or `unittest.mock` to mock the HTTP responses — **do not make real API calls in tests**.
+For adapter tests, use `pytest-anyio` and `unittest.mock` to mock the HTTP responses — **do not make real API calls in tests**.
 
 ---
 
@@ -251,4 +249,4 @@ chore: bump httpx to 0.28.0
 
 ---
 
-Thank you again for contributing. Every improvement, no matter how small, is genuinely appreciated! 🎉
+Thank you again for contributing. Every improvement, no matter how small, is genuinely appreciated!

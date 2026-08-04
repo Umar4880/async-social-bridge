@@ -1,6 +1,4 @@
-"""Tests for chatbridge.models — Pydantic data models."""
-
-from chatbridge.models import IncomingMessage, SendResult
+from socialbridge.models import IncomingMessage, SendResult
 
 
 class TestIncomingMessage:
@@ -8,21 +6,27 @@ class TestIncomingMessage:
     def test_create_with_required_fields(self):
         msg = IncomingMessage(
             platform="whatsapp",
-            metadata={"sender_id": "123", "receiver_id": "456"},
+            sender_id="123",
+            receiver_id="456",
         )
         assert msg.platform == "whatsapp"
+        assert msg.sender_id == "123"
+        assert msg.receiver_id == "456"
         assert msg.text == ""
-        assert msg.metadata.get("sender_name") is None
+        assert msg.metadata == {}
         assert msg.raw is None
         assert msg.timestamp is not None
 
     def test_create_with_all_fields(self):
         msg = IncomingMessage(
             platform="messenger",
-            metadata={"sender_id": "user_1", "receiver_id": "page_1", "sender_name": "Umar"},
+            sender_id="user_1",
+            receiver_id="page_1",
+            metadata={"sender_name": "Umar"},
             text="Hello!",
             raw={"key": "value"},
         )
+        assert msg.sender_id == "user_1"
         assert msg.text == "Hello!"
         assert msg.metadata.get("sender_name") == "Umar"
         assert msg.raw == {"key": "value"}
@@ -48,4 +52,4 @@ class TestSendResult:
         )
         assert result.success is False
         assert result.error == "Token expired"
-        assert result.metadata.get("message_id") is None
+        assert result.metadata == {}

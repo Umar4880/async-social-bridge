@@ -1,12 +1,12 @@
 """
-chatbridge - Async messaging adapters for Meta platforms.
+socialbridge — Async messaging adapters for social platforms.
 
-Exceptions hierarchy for clean error handling.
+Exception hierarchy for clean error handling.
 """
 
 
-class ChatbridgeError(Exception):
-    """Base exception for all chatbridge errors."""
+class SocialBridgeError(Exception):
+    """Base exception for all socialbridge errors."""
 
     def __init__(self, message: str, details: dict | None = None):
         self.message = message
@@ -14,7 +14,7 @@ class ChatbridgeError(Exception):
         super().__init__(self.message)
 
 
-class SendError(ChatbridgeError):
+class SendError(SocialBridgeError):
     """Raised when sending a message to a platform fails."""
 
     def __init__(self, message: str, status_code: int | None = None, response_body: str | None = None):
@@ -26,11 +26,11 @@ class SendError(ChatbridgeError):
         )
 
 
-class ParseError(ChatbridgeError):
+class ParseError(SocialBridgeError):
     """Raised when a webhook payload cannot be parsed."""
     pass
 
 
-class AuthenticationError(ChatbridgeError):
+class AuthenticationError(SocialBridgeError):
     """Raised when the access token is invalid or expired."""
     pass
