@@ -37,10 +37,10 @@ class TestParseWhatsApp:
         assert len(messages) == 1
         msg = messages[0]
         assert msg.platform == "whatsapp"
-        assert msg.sender_id == "sender_456"
-        assert msg.receiver_id == "phone_123"
+        assert msg.metadata.get("sender_id") == "sender_456"
+        assert msg.metadata.get("receiver_id") == "phone_123"
         assert msg.text == "Hello!"
-        assert msg.sender_name == "Umar"
+        assert msg.metadata.get("sender_name") == "Umar"
 
     def test_parse_multiple_messages(self):
         payload = {
@@ -110,10 +110,10 @@ class TestParseMessenger:
         assert len(messages) == 1
         msg = messages[0]
         assert msg.platform == "messenger"
-        assert msg.sender_id == "user_101"
-        assert msg.receiver_id == "page_789"
+        assert msg.metadata.get("sender_id") == "user_101"
+        assert msg.metadata.get("receiver_id") == "page_789"
         assert msg.text == "Hey there!"
-        assert msg.sender_name is None
+        assert msg.metadata.get("sender_name") is None
 
     def test_parse_skips_events_without_text(self):
         payload = {

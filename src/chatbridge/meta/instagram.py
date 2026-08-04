@@ -69,7 +69,7 @@ class InstagramAdapter(BaseAdapter):
 
         return SendResult(
             success=True,
-            message_id=data.get("message_id"),
+            metadata={"message_id": data.get("message_id")},
             status_code=resp.status_code,
             raw_response=data,
         )

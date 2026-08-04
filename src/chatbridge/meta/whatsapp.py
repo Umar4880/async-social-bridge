@@ -74,7 +74,7 @@ class WhatsAppAdapter(BaseAdapter):
 
         return SendResult(
             success=True,
-            message_id=message_id,
+            metadata={"message_id": message_id},
             status_code=resp.status_code,
             raw_response=data,
         )

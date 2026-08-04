@@ -65,11 +65,9 @@ async with MessengerAdapter(access_token="your_token") as fb:
 | Field         | Type            | Description                                    |
 |---------------|-----------------|------------------------------------------------|
 | `platform`    | `str`           | `"whatsapp"`, `"messenger"`, or `"instagram"`  |
-| `sender_id`   | `str`           | Platform-specific sender identifier            |
-| `receiver_id` | `str`           | Page ID, phone number ID, etc.                 |
 | `text`        | `str`           | Message text content                           |
-| `sender_name` | `str \| None`   | Display name (WhatsApp only)                   |
 | `timestamp`   | `datetime`      | When the message was received                  |
+| `metadata`    | `dict`          | Contains `sender_id`, `receiver_id`, etc.      |
 | `raw`         | `dict \| None`  | Original webhook JSON for advanced use         |
 
 ### SendResult
@@ -77,9 +75,9 @@ async with MessengerAdapter(access_token="your_token") as fb:
 | Field          | Type            | Description                          |
 |----------------|-----------------|--------------------------------------|
 | `success`      | `bool`          | Whether the send succeeded           |
-| `message_id`   | `str \| None`   | Platform-assigned message ID         |
 | `error`        | `str \| None`   | Error message if failed              |
 | `status_code`  | `int \| None`   | HTTP status code                     |
+| `metadata`     | `dict`          | Contains platform response (e.g. `message_id`)|
 | `raw_response` | `dict \| None`  | Raw JSON response                    |
 
 ## Extending

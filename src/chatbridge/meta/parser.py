@@ -56,21 +56,16 @@ def parse_webhook(payload: dict) -> list[IncomingMessage]:
 def _parse_whatsapp_entry(entry: dict) -> list[IncomingMessage]:
     """Extract messages from a WhatsApp-style webhook entry."""
     messages: list[IncomingMessage] = []
-
     for change in entry.get("changes", []):
         value = change.get("value", {})
         if "messages" not in value:
             continue
 
         receiver_id = value.get("metadata", {}).get("phone_number_id", "")
-
-        # Build a lookup of contact names
-        contact_names: dict[str, str] = {}
-        for contact in value.get("contacts", []):
-            wa_id = contact.get("wa_id", "")
-            name = contact.get("profile", {}).get("name")
-            if wa_id and name:
-                contact_names[wa_id] = name
+        contact_names = {
+            c.get("wa_id"): c.get("profile", {}).get("name")
+            for c in value.get("contacts", [])
+        }
 
         for msg in value["messages"]:
             sender_id = msg.get("from", "")
@@ -82,10 +77,12 @@ def _parse_whatsapp_entry(entry: dict) -> list[IncomingMessage]:
             messages.append(
                 IncomingMessage(
                     platform="whatsapp",
-                    sender_id=sender_id,
-                    receiver_id=receiver_id,
                     text=text,
-                    sender_name=contact_names.get(sender_id),
+                    metadata={
+                        "sender_id": sender_id,
+                        "receiver_id": receiver_id,
+                        "sender_name": contact_names.get(sender_id),
+                    },
                     raw=msg,
                 )
             )
@@ -110,10 +107,11 @@ def _parse_messenger_entry(entry: dict) -> list[IncomingMessage]:
         messages.append(
             IncomingMessage(
                 platform="messenger",
-                sender_id=sender_id,
-                receiver_id=receiver_id,
                 text=text,
-                sender_name=None,
+                metadata={
+                    "sender_id": sender_id,
+                    "receiver_id": receiver_id,
+                },
                 raw=event,
             )
         )
